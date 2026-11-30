@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Trợ lý tư vấn — SEM Scholars</title>
+<script src="assets/config.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1c2430; --muted: #66707d; --line: #e3e6ea;
+    --brand: #1a3d6d; --brand-soft: #e8eef7; --warn: #8a5a00; --warn-soft: #fff5e0;
+    --bad: #a12c2c; --bad-soft: #fdecec; --ok: #1e6b3a; --ok-soft: #e7f5ec;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+
+  /* Login */
+  .login { max-width: 380px; margin: 12vh auto 0; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .login h1 { font-size: 20px; margin: 0 0 4px; }
+  .login p { color: var(--muted); margin: 0 0 18px; }
+  .login label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  .login input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .btn { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--brand); }
+  .login .btn { width: 100%; margin-top: 16px; }
+  .msg { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .msg.err { color: var(--bad); }
+
+  /* App */
+  .app { display: flex; flex-direction: column; height: 100%; max-width: 860px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header .title { font-weight: 600; flex: 1; }
+  header .who { color: var(--muted); font-size: 13px; }
+  header button { background: none; border: none; color: var(--brand); cursor: pointer; padding: 4px 6px; font-size: 14px; }
+  .scope { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .scope label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .scope select { flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+
+  .thread { flex: 1; overflow-y: auto; padding: 16px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 8vh; }
+  .empty .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 12px; cursor: pointer; font-size: 14px; color: var(--ink); }
+
+  .turn { margin-bottom: 18px; }
+  .q { margin-left: auto; max-width: 85%; width: fit-content; background: var(--brand); color: #fff; padding: 10px 14px; border-radius: var(--radius) var(--radius) 4px var(--radius); white-space: pre-wrap; }
+  .a { margin-top: 10px; max-width: 95%; background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; border-radius: var(--radius) var(--radius) var(--radius) 4px; }
+  .a p { margin: 0 0 8px; } .a p:last-child { margin-bottom: 0; }
+  .a ul, .a ol { margin: 4px 0 8px; padding-left: 20px; }
+  .a h3, .a h4 { margin: 10px 0 6px; font-size: 15px; }
+  .a code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+  .badge { display: inline-block; font-size: 12px; padding: 3px 8px; border-radius: 6px; margin-bottom: 8px; }
+  .badge.partial { background: var(--warn-soft); color: var(--warn); }
+  .badge.not_found { background: var(--bad-soft); color: var(--bad); }
+  .sources { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .src { font-size: 12px; background: var(--brand-soft); color: var(--brand); padding: 3px 8px; border-radius: 6px; }
+  .actions { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .actions button { font-size: 13px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .actions button.on.good { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .actions button.on.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .thinking { color: var(--muted); font-style: italic; }
+
+  .composer { display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+  .composer textarea { flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .note { font-size: 12px; color: var(--muted); text-align: center; padding: 0 16px 8px; background: var(--panel); }
+</style>
+</head>
+<body>
+
+<section id="login" class="login hidden">
+  <h1>Trợ lý tư vấn SEM Scholars</h1>
+  <p>Tra cứu trường, ngành, học bổng từ thư viện guideline.</p>
+  <div id="step-email">
+    <label for="email">Email công việc</label>
+    <input id="email" type="email" autocomplete="email" placeholder="ban@example.com">
+    <button id="btn-send" class="btn">Gửi mã đăng nhập</button>
+  </div>
+  <div id="step-code" class="hidden">
+    <label for="code">Mã 6 số trong email</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+    <button id="btn-verify" class="btn">Đăng nhập</button>
+    <button id="btn-back" class="btn ghost">Dùng email khác</button>
+  </div>
+  <div id="login-msg" class="msg"></div>
+</section>
+
+<section id="app" class="app hidden">
+  <header>
+    <div class="title">Trợ lý tư vấn</div>
+    <div id="who" class="who"></div>
+    <button id="btn-new" title="Bắt đầu cuộc trò chuyện mới">Mới</button>
+    <button id="btn-logout">Đăng xuất</button>
+  </header>
+  <div class="scope">
+    <label for="cycle">Chương trình</label>
+    <select id="cycle"><option value="">Tất cả (trợ lý tự chọn)</option></select>
+  </div>
+  <div id="thread" class="thread">
+    <div id="empty" class="empty">
+      <div>Hỏi bất cứ điều gì về trường, ngành, học bổng có trong thư viện.</div>
+      <div class="chips">
+        <button class="chip">Trường nào có chương trình dạy bằng tiếng Anh?</button>
+        <button class="chip">Học bổng nào đang mở đơn?</button>
+        <button class="chip">Học sinh lớp 12 có apply KAIST được không?</button>
+      </div>
+    </div>
+  </div>
+  <div class="composer">
+    <textarea id="question" rows="1" placeholder="Nhập câu hỏi… (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+    <button id="btn-ask" class="btn">Gửi</button>
+  </div>
+  <div class="note">Trợ lý chỉ trả lời từ thư viện của SEM. Hãy kiểm tra nguồn trước khi gửi cho phụ huynh.</div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  const API = (window.SALES_CONFIG || {}).API_URL;
+  const KEY = 'sem_sales_session';
+  const $ = id => document.getElementById(id);
+  let session = null;
+  let history = [];    // [{q, a}] gửi kèm để hỏi nối tiếp
+  let busy = false;
+
+  // ---------- lưu phiên (localStorage có thể không dùng được) ----------
+  function loadSession() {
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && new Date(s.expiresAt) > new Date()) return s; } catch (e) {}
+    return null;
+  }
+  function saveSession(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function clearSession() { try { localStorage.removeItem(KEY); } catch (e) {} }
+
+  // ---------- API ----------
+  async function api(action, body) {
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action }, body || {})) });
+    const json = await res.json();
+    if (!json.ok && json.error && json.error.code === 'SESSION_EXPIRED') { logout(); throw new Error(json.error.message); }
+    if (!json.ok) throw new Error((json.error && json.error.message) || 'Có lỗi xảy ra.');
+    return json.data;
+  }
+
+  // ---------- markdown an toàn (escape trước, rồi định dạng tối thiểu) ----------
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function inline(s) {
+    return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<em>$2</em>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+  function md(text) {
+    const lines = esc(text).split('\n');
+    let html = '', list = null;
+    const close = () => { if (list) { html += '</' + list + '>'; list = null; } };
+    for (const raw of lines) {
+      const line = raw.trimEnd();
+      let m;
+      if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; } html += '<li>' + inline(m[1]) + '</li>'; }
+      else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; } html += '<li>' + inline(m[1]) + '</li>'; }
+      else if ((m = line.match(/^#{1,4}\s+(.*)$/))) { close(); html += '<h4>' + inline(m[1]) + '</h4>'; }
+      else if (!line.trim()) { close(); }
+      else { close(); html += '<p>' + inline(line) + '</p>'; }
+    }
+    close();
+    return html;
+  }
+
+  // ---------- giao diện ----------
+  function show(view) {
+    $('login').classList.toggle('hidden', view !== 'login');
+    $('app').classList.toggle('hidden', view !== 'app');
+  }
+  function loginMsg(t, err) { const el = $('login-msg'); el.textContent = t || ''; el.classList.toggle('err', !!err); }
+
+  async function startApp() {
+    show('app');
+    $('who').textContent = session.name || session.email || '';
+    try {
+      const data = await api('catalog', { token: session.token });
+      const sel = $('cycle');
+      sel.length = 1;
+      data.items.forEach(it => { const o = document.createElement('option'); o.value = it.cycle_id; o.textContent = it.label; sel.appendChild(o); });
+    } catch (e) { /* phiên hết hạn sẽ tự về màn đăng nhập */ }
+    $('question').focus();
+  }
+
+  function logout() {
+    clearSession(); session = null; history = [];
+    resetThread();
+    $('step-email').classList.remove('hidden'); $('step-code').classList.add('hidden');
+    loginMsg('');
+    show('login');
+  }
+
+  function resetThread() {
+    history = [];
+    $('thread').querySelectorAll('.turn').forEach(n => n.remove());
+    $('empty').classList.remove('hidden');
+  }
+
+  const SOURCE_LABEL = {};
+  function cycleLabel(id) {
+    if (!SOURCE_LABEL[id]) { const o = [...$('cycle').options].find(x => x.value === id); SOURCE_LABEL[id] = o ? o.textContent.split(' (')[0] : id; }
+    return SOURCE_LABEL[id];
+  }
+
+  function renderAnswer(box, data) {
+    box.innerHTML = '';
+    if (data.status !== 'answered') {
+      const b = document.createElement('div');
+      b.className = 'badge ' + data.status;
+      b.textContent = data.status === 'partial' ? 'Trả lời được một phần — đã chuyển phần còn thiếu cho founder' : 'Thư viện chưa có thông tin — đã chuyển câu hỏi cho founder';
+      box.appendChild(b);
+    }
+    const body = document.createElement('div');
+    body.innerHTML = md(data.answer);
+    box.appendChild(body);
+    if (data.sources && data.sources.length) {
+      const s = document.createElement('div'); s.className = 'sources';
+      data.sources.forEach(src => {
+        const c = document.createElement('span'); c.className = 'src';
+        c.textContent = cycleLabel(src.cycle_id) + (src.page ? ' · tr.' + src.page : '');
+        if (src.note) c.title = src.note;
+        s.appendChild(c);
+      });
+      box.appendChild(s);
+    }
+    const act = document.createElement('div'); act.className = 'actions';
+    const copy = document.createElement('button'); copy.textContent = 'Sao chép';
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(data.answer); copy.textContent = 'Đã chép'; setTimeout(() => copy.textContent = 'Sao chép', 1500); } catch (e) {} };
+    const good = document.createElement('button'); good.textContent = 'Đúng'; good.className = 'good';
+    const wrong = document.createElement('button'); wrong.textContent = 'Sai / thiếu'; wrong.className = 'wrong';
+    const send = async (verdict) => {
+      let note = '';
+      if (verdict === 'wrong') { note = prompt('Sai hoặc thiếu ở đâu? (founder sẽ xem)') || ''; }
+      try {
+        await api('feedback', { token: session.token, id: data.id, verdict, note });
+        good.classList.toggle('on', verdict === 'good'); wrong.classList.toggle('on', verdict === 'wrong');
+      } catch (e) { alert(e.message); }
+    };
+    good.onclick = () => send('good'); wrong.onclick = () => send('wrong');
+    act.append(copy, good, wrong);
+    box.appendChild(act);
+  }
+
+  async function ask(text) {
+    const q = (text || $('question').value).trim();
+    if (!q || busy) return;
+    busy = true; $('btn-ask').disabled = true;
+    $('question').value = ''; autoGrow();
+    $('empty').classList.add('hidden');
+    const turn = document.createElement('div'); turn.className = 'turn';
+    const qd = document.createElement('div'); qd.className = 'q'; qd.textContent = q;
+    const ad = document.createElement('div'); ad.className = 'a'; ad.innerHTML = '<span class="thinking">Đang tra thư viện…</span>';
+    turn.append(qd, ad); $('thread').appendChild(turn);
+    ad.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    try {
+      const data = await api('ask', { token: session.token, question: q, history: history.slice(-4), cycleId: $('cycle').value });
+      renderAnswer(ad, data);
+      history.push({ q, a: data.answer });
+    } catch (e) {
+      if (session) ad.innerHTML = '<span class="msg err">' + esc(e.message) + '</span>';
+    } finally {
+      busy = false; $('btn-ask').disabled = false;
+      ad.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }
+
+  function autoGrow() { const t = $('question'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
+
+  // ---------- sự kiện ----------
+  $('btn-send').onclick = async () => {
+    const email = $('email').value.trim();
+    if (!email) return loginMsg('Nhập email.', true);
+    $('btn-send').disabled = true; loginMsg('Đang gửi…');
+    try {
+      const d = await api('requestLogin', { email });
+      loginMsg(d.message);
+      $('step-email').classList.add('hidden'); $('step-code').classList.remove('hidden'); $('code').focus();
+    } catch (e) { loginMsg(e.message, true); }
+    $('btn-send').disabled = false;
+  };
+  $('btn-verify').onclick = async () => {
+    $('btn-verify').disabled = true; loginMsg('Đang kiểm tra…');
+    try {
+      const d = await api('verifyCode', { email: $('email').value.trim(), code: $('code').value.trim() });
+      session = { token: d.token, expiresAt: d.expiresAt, name: d.name, email: $('email').value.trim() };
+      saveSession(session); loginMsg(''); startApp();
+    } catch (e) { loginMsg(e.message, true); }
+    $('btn-verify').disabled = false;
+  };
+  $('btn-back').onclick = () => { $('step-code').classList.add('hidden'); $('step-email').classList.remove('hidden'); loginMsg(''); };
+  $('email').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-send').click(); });
+  $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-verify').click(); });
+  $('btn-logout').onclick = logout;
+  $('btn-new').onclick = resetThread;
+  $('cycle').onchange = resetThread;
+  $('btn-ask').onclick = () => ask();
+  $('question').addEventListener('input', autoGrow);
+  $('question').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => ask(c.textContent));
+
+  // ---------- khởi động ----------
+  if (!API || API.indexOf('PASTE_') === 0) { show('login'); loginMsg('Chưa cấu hình API_URL trong assets/config.js', true); return; }
+  session = loadSession();
+  if (session) startApp(); else show('login');
+})();
+</script>
+</body>
+</html>
