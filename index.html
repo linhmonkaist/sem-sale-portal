@@ -61,13 +61,18 @@
   .src { font-size: 12px; background: var(--brand-soft); color: var(--brand); padding: 3px 8px; border-radius: 6px; }
   .actions { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
   .actions button { font-size: 13px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  .actions button.on.good { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
-  .actions button.on.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .actions button.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
   .thinking { color: var(--muted); font-style: italic; }
 
   .composer { display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
   .composer textarea { flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
   .note { font-size: 12px; color: var(--muted); text-align: center; padding: 0 16px 8px; background: var(--panel); }
+  .suggest { margin-top: 10px; display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
+  .suggest p { margin: 0; font-size: 13px; }
+  .suggest input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 14px; }
+  .suggest .row { display: flex; gap: 10px; align-items: center; }
+  .suggest .msg { font-size: 13px; }
+  a.src { text-decoration: none; }
 </style>
 </head>
 <body>
@@ -205,12 +210,14 @@
     return SOURCE_LABEL[id];
   }
 
-  function renderAnswer(box, data) {
+  function renderAnswer(box, data, question) {
     box.innerHTML = '';
     if (data.status !== 'answered') {
       const b = document.createElement('div');
       b.className = 'badge ' + data.status;
-      b.textContent = data.status === 'partial' ? 'Trả lời được một phần — đã chuyển phần còn thiếu cho founder' : 'Thư viện chưa có thông tin — đã chuyển câu hỏi cho founder';
+      b.textContent = data.status === 'partial'
+        ? 'Trả lời được một phần — phần còn thiếu bạn tự tìm giúp nhé'
+        : 'Thư viện SEM chưa có thông tin này — bạn tự tìm giúp nhé';
       box.appendChild(b);
     }
     const body = document.createElement('div');
@@ -219,8 +226,9 @@
     if (data.sources && data.sources.length) {
       const s = document.createElement('div'); s.className = 'sources';
       data.sources.forEach(src => {
-        const c = document.createElement('span'); c.className = 'src';
-        c.textContent = cycleLabel(src.cycle_id) + (src.page ? ' · tr.' + src.page : '');
+        const c = document.createElement(src.url ? 'a' : 'span'); c.className = 'src';
+        c.textContent = (src.label || cycleLabel(src.cycle_id)) + (src.page ? ' · tr.' + src.page : '');
+        if (src.url) { c.href = src.url; c.target = '_blank'; c.rel = 'noopener'; }
         if (src.note) c.title = src.note;
         s.appendChild(c);
       });
@@ -229,19 +237,28 @@
     const act = document.createElement('div'); act.className = 'actions';
     const copy = document.createElement('button'); copy.textContent = 'Sao chép';
     copy.onclick = async () => { try { await navigator.clipboard.writeText(data.answer); copy.textContent = 'Đã chép'; setTimeout(() => copy.textContent = 'Sao chép', 1500); } catch (e) {} };
-    const good = document.createElement('button'); good.textContent = 'Đúng'; good.className = 'good';
-    const wrong = document.createElement('button'); wrong.textContent = 'Sai / thiếu'; wrong.className = 'wrong';
-    const send = async (verdict) => {
-      let note = '';
-      if (verdict === 'wrong') { note = prompt('Sai hoặc thiếu ở đâu? (founder sẽ xem)') || ''; }
-      try {
-        await api('feedback', { token: session.token, id: data.id, verdict, note });
-        good.classList.toggle('on', verdict === 'good'); wrong.classList.toggle('on', verdict === 'wrong');
-      } catch (e) { alert(e.message); }
-    };
-    good.onclick = () => send('good'); wrong.onclick = () => send('wrong');
-    act.append(copy, good, wrong);
+    const sug = document.createElement('button'); sug.textContent = 'Gửi link guideline cho team';
+    if (data.canSuggest) sug.className = 'on';
+    act.append(copy, sug);
     box.appendChild(act);
+
+    const form = document.createElement('form'); form.className = 'suggest hidden';
+    form.innerHTML = '<p>Tìm được guideline chính thức? Gửi link để team bổ sung vào thư viện.</p>' +
+      '<input name="name" placeholder="Trường / học bổng (vd. VinUni Scholarship 2027)" required maxlength="200">' +
+      '<input name="url" type="url" placeholder="Link guideline (https://…)" required maxlength="500">' +
+      '<input name="note" placeholder="Ghi chú (không bắt buộc)" maxlength="1000">' +
+      '<div class="row"><button type="submit">Gửi</button><span class="msg"></span></div>';
+    sug.onclick = () => { form.classList.toggle('hidden'); if (!form.classList.contains('hidden')) form.name.focus(); };
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const msg = form.querySelector('.msg'); const btn = form.querySelector('button');
+      btn.disabled = true; msg.textContent = 'Đang gửi…'; msg.classList.remove('err');
+      try {
+        const r = await api('suggest', { token: session.token, name: form.name.value, url: form.url.value, note: form.note.value, question });
+        msg.textContent = r.message || 'Đã gửi.'; form.querySelectorAll('input').forEach(i => i.disabled = true);
+      } catch (e) { msg.textContent = e.message; msg.classList.add('err'); btn.disabled = false; }
+    };
+    box.appendChild(form);
   }
 
   async function ask(text) {
@@ -257,7 +274,7 @@
     ad.scrollIntoView({ behavior: 'smooth', block: 'end' });
     try {
       const data = await api('ask', { token: session.token, question: q, history: history.slice(-4), cycleId: $('cycle').value });
-      renderAnswer(ad, data);
+      renderAnswer(ad, data, q);
       history.push({ q, a: data.answer });
     } catch (e) {
       if (session) ad.innerHTML = '<span class="msg err">' + esc(e.message) + '</span>';
